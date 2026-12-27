@@ -215,13 +215,14 @@ nat64_forward_v4(struct xdp_md *ctx, const struct nat64_config *cfg)
     __builtin_memset(&fib, 0, sizeof(fib));
     fib.family = AF_INET;
     fib.l4_protocol = iph->protocol;
-    fib.tot_len = iph->tot_len;
-    fib.ifindex = ctx->ingress_ifindex;
+    fib.tot_len = bpf_ntohs(iph->tot_len);
+    fib.ifindex = cfg->v4_ifindex ? cfg->v4_ifindex : ctx->ingress_ifindex;
     fib.tos = iph->tos;
     fib.ipv4_src = iph->saddr;
     fib.ipv4_dst = iph->daddr;
 
-    rc = bpf_fib_lookup(ctx, &fib, sizeof(fib), 0);
+    rc = bpf_fib_lookup(ctx, &fib, sizeof(fib),
+                        cfg->v4_ifindex ? BPF_FIB_LOOKUP_OUTPUT : 0);
     if (rc == BPF_FIB_LKUP_RET_SUCCESS) {
       __builtin_memcpy(eth->h_dest, fib.dmac, ETH_ALEN);
       __builtin_memcpy(eth->h_source, fib.smac, ETH_ALEN);
@@ -274,13 +275,13 @@ nat64_forward_v6(struct xdp_md *ctx, const struct nat64_config *cfg)
     __builtin_memset(&fib, 0, sizeof(fib));
     fib.family = AF_INET6;
     fib.l4_protocol = ip6h->nexthdr;
-    fib.tot_len = bpf_htons(bpf_ntohs(ip6h->payload_len) +
-                            sizeof(struct ipv6hdr));
-    fib.ifindex = ctx->ingress_ifindex;
+    fib.tot_len = bpf_ntohs(ip6h->payload_len) + sizeof(struct ipv6hdr);
+    fib.ifindex = cfg->v6_ifindex ? cfg->v6_ifindex : ctx->ingress_ifindex;
     __builtin_memcpy(fib.ipv6_src, ip6h->saddr.s6_addr, 16);
     __builtin_memcpy(fib.ipv6_dst, ip6h->daddr.s6_addr, 16);
 
-    rc = bpf_fib_lookup(ctx, &fib, sizeof(fib), 0);
+    rc = bpf_fib_lookup(ctx, &fib, sizeof(fib),
+                        cfg->v6_ifindex ? BPF_FIB_LOOKUP_OUTPUT : 0);
     if (rc == BPF_FIB_LKUP_RET_SUCCESS) {
       __builtin_memcpy(eth->h_dest, fib.dmac, ETH_ALEN);
       __builtin_memcpy(eth->h_source, fib.smac, ETH_ALEN);
