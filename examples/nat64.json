@@ -1,0 +1,35 @@
+{
+  "_comment": "Example xdp-nat64 configuration. This file is valid JSON; underscore-prefixed keys are comments ignored by the loader.",
+  "_comment_prefix": "RFC 6052 well-known prefix; /32, /40, /48, /56, /64, and /96 are supported.",
+  "prefix": "64:ff9b::/96",
+  "_comment_pool_addrs": "One to 64 IPv4 pool addresses used for stateful translation.",
+  "pool_addrs": ["198.51.100.1"],
+  "port_min": 1024,
+  "port_max": 65535,
+  "ipv4_mtu": 1500,
+  "ipv6_mtu": 1500,
+  "hairpin": false,
+  "copy_dscp": true,
+  "eif": false,
+  "_comment_use_fib": "Use the kernel FIB lookup for forwarding translated packets.",
+  "use_fib": true,
+  "test_tx": false,
+  "v4_interface": "eth0",
+  "v6_interface": "eth1",
+  "_comment_macs": "Optional static next-hop MAC addresses used when FIB lookup is disabled.",
+  "v4_src_mac": "02:00:00:00:00:01",
+  "v4_dst_mac": "02:00:00:00:00:02",
+  "v6_src_mac": "02:00:00:00:01:01",
+  "v6_dst_mac": "02:00:00:00:01:02",
+  "gc_interval_sec": 10,
+  "_comment_static_bib": "Static BIB entries map an IPv6 transport address to an IPv4 pool transport address. Proto is tcp, udp, or icmp.",
+  "static_bib": [
+    {
+      "proto": "tcp",
+      "addr6": "2001:db8:1::10",
+      "port6": 8080,
+      "addr4": "198.51.100.1",
+      "port4": 8080
+    }
+  ]
+}

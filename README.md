@@ -4,6 +4,21 @@ These examples pair C XDP programs with a Go loader built on [cilium/ebpf](https
 Use them to replicate packets, rewrite individual copies, and deliver a copy to a local application using existing kernel features.
 The default backend forwards entirely in XDP; `--backend tc` selects an XDP and TC variant for comparison.
 
+## xdp-nat64: Stateful NAT64
+
+This repository also provides **`xdp-nat64`**, a stateful NAT64 implementation built with an eBPF/XDP fast path and a Go control plane. It implements RFC 6052 IPv4-embedded IPv6 addressing, RFC 6146 BIB/session management, and RFC 7915 IPv6/IPv4 translation. The XDP program translates TCP, UDP, and ICMP Echo traffic and holds BIB/session state in BPF maps; a BPF RingBuffer and Go slow path handle ICMP errors and IPv4 UDP zero-checksum packets, while a userspace GC expires sessions and unreferenced BIB entries.
+
+- [Japanese documentation (説明書)](docs/nat64.md)
+- [Example configuration](examples/nat64.json)
+
+```shell
+make gen-nat64
+make build-nat64
+sudo ./bin/xdp-nat64 --config examples/nat64.json
+```
+
+See [docs/nat64.md](docs/nat64.md) for the architecture, RFC compliance matrix, configuration and CLI reference, testing, and troubleshooting.
+
 ## What this repository demonstrates
 
 | Learn how to | Mechanism and example |

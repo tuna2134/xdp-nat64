@@ -1,4 +1,5 @@
 NAME := goxdp
+NAT64_NAME := xdp-nat64
 VERSION := $(shell git describe --always --dirty)
 LDFLAGS := -ldflags="-s -w -X github.com/takehaya/goxdp-template/pkg/version.Version=$(VERSION)"
 
@@ -17,7 +18,7 @@ MULTIARCH := $(shell $(CC) -print-multiarch)
 TEST_EXEC ?= sudo unshare --net
 
 .DEFAULT_GOAL := build
-.PHONY: build run gen clean test test-integration test-scenario bench-tools fmt show-trace_pipe
+.PHONY: build run gen clean test test-integration test-scenario bench-tools fmt show-trace_pipe build-nat64 gen-nat64 test-nat64
 
 build: gen
 	go build -tags "$(BUILD_TAGS)" $(LDFLAGS) -o ./bin/$(NAME) ./cmd/$(NAME)
@@ -52,3 +53,14 @@ show-trace_pipe:
 fmt:
 	go fmt ./...
 	find src -type f \( -name '*.h' -o -name '*.c' \) -exec clang-format -i {} +
+
+gen-nat64: export BPF2GO_CC = $(CLANG)
+gen-nat64: export BPF2GO_CFLAGS = $(CFLAGS) -I/usr/include/$(MULTIARCH) $(CEXTRA_FLAGS)
+gen-nat64:
+	go generate ./pkg/nat64
+
+build-nat64: gen-nat64
+	go build $(LDFLAGS) -o ./bin/$(NAT64_NAME) ./cmd/xdp-nat64
+
+test-nat64: gen-nat64
+	go test -race ./pkg/nat64/... ./cmd/xdp-nat64/...
